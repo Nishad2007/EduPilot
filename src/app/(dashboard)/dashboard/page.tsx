@@ -111,8 +111,11 @@ export default function DashboardPage() {
     );
   }
 
-  const totalStudents = classes?.reduce((acc, cls: any) => acc + (cls.students?.[0]?.count || 0), 0) || 0;
+  // Calculate real stats from actual data
+  const totalStudents = classes?.reduce((acc, cls: any) => acc + (cls.students || 0), 0) || 0;
   const totalClasses = classes?.length || 0;
+  const avgAttendance = 0; // Will be calculated from real attendance data
+  const aiInsights = recommendations?.length || 0;
 
   return (
     <div className="space-y-8">
@@ -138,8 +141,8 @@ export default function DashboardPage() {
           icon={<BookOpen className="h-6 w-6" />}
           gradient="from-accent-blue to-accent-cyan"
           delay={0}
-          change="+2 this month"
-          trend="up"
+          change={totalClasses === 0 ? "Create your first class" : `${totalClasses} active`}
+          trend="neutral"
         />
         <DashboardStatCard
           title="Total Students"
@@ -147,25 +150,25 @@ export default function DashboardPage() {
           icon={<Users className="h-6 w-6" />}
           gradient="from-accent-purple to-pink-500"
           delay={0.1}
-          change="+15 this month"
-          trend="up"
+          change={totalStudents === 0 ? "Add students to classes" : `Across ${totalClasses} classes`}
+          trend="neutral"
         />
         <DashboardStatCard
           title="Avg. Attendance"
-          value="94%"
+          value={avgAttendance === 0 ? "0%" : `${avgAttendance}%`}
           icon={<CheckCircle className="h-6 w-6" />}
           gradient="from-semantic-success to-emerald-500"
           delay={0.2}
-          change="+3% from last week"
-          trend="up"
+          change={avgAttendance === 0 ? "No attendance data yet" : "Based on recorded data"}
+          trend="neutral"
         />
         <DashboardStatCard
           title="AI Insights"
-          value={recommendations?.length || 0}
+          value={aiInsights}
           icon={<Sparkles className="h-6 w-6" />}
           gradient="from-semantic-warning to-semantic-danger"
           delay={0.3}
-          change="New recommendations"
+          change={aiInsights === 0 ? "No insights yet" : "Active recommendations"}
           trend="neutral"
         />
       </div>

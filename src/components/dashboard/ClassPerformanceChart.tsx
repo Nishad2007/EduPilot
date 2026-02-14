@@ -25,15 +25,9 @@ export default function ClassPerformanceChart({ classId }: ClassPerformanceChart
   const loadPerformanceData = async () => {
     setLoading(true)
     try {
-      // Mock data - replace with actual API call
-      const mockData: PerformanceData[] = [
-        { subject: 'Mathematics', score: 87, trend: 'up', change: 5 },
-        { subject: 'Science', score: 92, trend: 'up', change: 3 },
-        { subject: 'English', score: 78, trend: 'down', change: -2 },
-        { subject: 'History', score: 85, trend: 'stable', change: 0 },
-        { subject: 'Geography', score: 81, trend: 'up', change: 4 },
-      ]
-      setPerformanceData(mockData)
+      // TODO: Fetch real performance data from Firestore
+      // For now, show empty state
+      setPerformanceData([])
     } catch (error) {
       console.error('Failed to load performance data:', error)
     } finally {
@@ -69,7 +63,15 @@ export default function ClassPerformanceChart({ classId }: ClassPerformanceChart
         Class Performance Overview
       </h3>
 
-      <div className="space-y-6">
+      {performanceData.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <TrendingUp className="h-16 w-16 text-slate-600 mb-4" />
+          <p className="text-slate-400 mb-2">No performance data yet</p>
+          <p className="text-sm text-slate-500">Create assessments and track student progress</p>
+        </div>
+      ) : (
+        <>
+          <div className="space-y-6">
         {performanceData.map((item, index) => (
           <div
             key={item.subject}
@@ -103,10 +105,10 @@ export default function ClassPerformanceChart({ classId }: ClassPerformanceChart
             </div>
           </div>
         ))}
-      </div>
+          </div>
 
-      {/* Summary Stats */}
-      <div className="mt-6 grid grid-cols-3 gap-4 rounded-lg border border-white/10 bg-white/5 p-4">
+          {/* Summary Stats */}
+          <div className="mt-6 grid grid-cols-3 gap-4 rounded-lg border border-white/10 bg-white/5 p-4">
         <div className="text-center">
           <div className="text-2xl font-bold text-green-400">
             {performanceData.filter(d => d.score >= 80).length}
@@ -124,8 +126,10 @@ export default function ClassPerformanceChart({ classId }: ClassPerformanceChart
             {performanceData.filter(d => d.trend === 'up').length}
           </div>
           <div className="text-xs text-slate-400">Improving</div>
+          </div>
         </div>
-      </div>
+        </>
+      )}
     </div>
   )
 }

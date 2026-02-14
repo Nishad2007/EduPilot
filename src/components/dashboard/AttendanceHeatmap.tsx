@@ -25,10 +25,9 @@ export default function AttendanceHeatmap({ classId }: AttendanceHeatmapProps) {
   const loadHeatmapData = async () => {
     setLoading(true)
     try {
-      // Generate mock data for demonstration
-      // In production, fetch from API
-      const data = generateMockHeatmapData()
-      setHeatmapData(data)
+      // TODO: Fetch real attendance data from Firestore
+      // For now, show empty state
+      setHeatmapData([])
     } catch (error) {
       console.error('Failed to load heatmap data:', error)
     } finally {
@@ -89,40 +88,52 @@ export default function AttendanceHeatmap({ classId }: AttendanceHeatmapProps) {
           <Calendar className="h-5 w-5 text-blue-400" />
           <h3 className="text-lg font-semibold text-slate-100">Attendance Heatmap</h3>
         </div>
-        <div className="flex items-center gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="text-slate-400">Less</span>
-            <div className="flex gap-1">
-              <div className="h-3 w-3 rounded-sm bg-red-500/60"></div>
-              <div className="h-3 w-3 rounded-sm bg-orange-500/60"></div>
-              <div className="h-3 w-3 rounded-sm bg-yellow-500/60"></div>
-              <div className="h-3 w-3 rounded-sm bg-green-500/60"></div>
-              <div className="h-3 w-3 rounded-sm bg-green-500/80"></div>
+        {heatmapData.length > 0 && (
+          <div className="flex items-center gap-4 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-slate-400">Less</span>
+              <div className="flex gap-1">
+                <div className="h-3 w-3 rounded-sm bg-red-500/60"></div>
+                <div className="h-3 w-3 rounded-sm bg-orange-500/60"></div>
+                <div className="h-3 w-3 rounded-sm bg-yellow-500/60"></div>
+                <div className="h-3 w-3 rounded-sm bg-green-500/60"></div>
+                <div className="h-3 w-3 rounded-sm bg-green-500/80"></div>
+              </div>
+              <span className="text-slate-400">More</span>
             </div>
-            <span className="text-slate-400">More</span>
           </div>
-        </div>
+        )}
       </div>
 
-      <div className="overflow-x-auto custom-scrollbar">
-        <div className="inline-flex gap-1">
-          {weeks.map((week, weekIndex) => (
-            <div key={weekIndex} className="flex flex-col gap-1">
-              {week.map((day, dayIndex) => (
-                <div
-                  key={day.date}
-                  className={`heatmap-cell h-4 w-4 ${getColorForRate(day.attendance_rate)}`}
-                  title={`${day.date}: ${Math.round(day.attendance_rate * 100)}% (${day.present}/${day.total})`}
-                />
+      {heatmapData.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <Calendar className="h-16 w-16 text-slate-600 mb-4" />
+          <p className="text-slate-400 mb-2">No attendance data yet</p>
+          <p className="text-sm text-slate-500">Start recording attendance to see the heatmap</p>
+        </div>
+      ) : (
+        <>
+          <div className="overflow-x-auto custom-scrollbar">
+            <div className="inline-flex gap-1">
+              {weeks.map((week, weekIndex) => (
+                <div key={weekIndex} className="flex flex-col gap-1">
+                  {week.map((day, dayIndex) => (
+                    <div
+                      key={day.date}
+                      className={`heatmap-cell h-4 w-4 ${getColorForRate(day.attendance_rate)}`}
+                      title={`${day.date}: ${Math.round(day.attendance_rate * 100)}% (${day.present}/${day.total})`}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      <div className="mt-4 text-xs text-slate-400">
-        Last 90 days • Hover over cells for details
-      </div>
+          <div className="mt-4 text-xs text-slate-400">
+            Last 90 days • Hover over cells for details
+          </div>
+        </>
+      )}
     </div>
   )
 }
