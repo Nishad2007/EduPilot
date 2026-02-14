@@ -5,10 +5,15 @@ import {
   onAuthStateChanged,
   User,
   updateProfile,
-  sendPasswordResetEmail,
+  sendPasswordResetEmail as firebaseSendPasswordResetEmail,
+  sendEmailVerification,
+  applyActionCode,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
 } from 'firebase/auth'
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './config'
+import { sendVerificationEmail, sendWelcomeEmail, sendPasswordResetEmail as sendCustomPasswordResetEmail } from '../email/email-service'
 
 export interface UserData {
   uid: string
@@ -20,7 +25,7 @@ export interface UserData {
 }
 
 /**
- * Sign up a new user
+ * Sign up a new user with email verification
  */
 export async function signUp(email: string, password: string, displayName: string, role: 'teacher' | 'admin' = 'teacher') {
   try {
@@ -37,11 +42,24 @@ export async function signUp(email: string, password: string, displayName: strin
     await updateProfile(user, { displayName })
     console.log('Profile updated successfully')
 
-    // Get ID token and set cookie
+    // Send email verification
+    try {
+      await sendEmailVerification(user)
+      console.log('📧 Email verification sent via Firebase')
+      
+      // Also send custom welcome email
+      await sendWelcomeEmail(email, displayName)
+      console.log('📧 Welcome email sent')
+    } catch (emailError) {
+      console.error('⚠️ Email send error (non-critical):', emailError)
+    }
+
+    // Get ID token and set secure cookie
     console.log('Getting ID token...')
     const token = await user.getIdToken()
     if (typeof window !== 'undefined') {
-      document.cookie = `firebase-token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax`
+      const isProduction = process.env.NODE_ENV === 'production'
+      document.cookie = `firebase-token=${token}; path=/; max-age=${60 * 60 * 24 * 7}; samesite=lax${isProduction ? '; secure' : ''}`
     }
     console.log('Token set successfully')
 
@@ -154,9 +172,36 @@ export function onAuthChange(callback: (user: User | null) => void) {
  */
 export async function resetPassword(email: string) {
   try {
-    await sendPasswordResetEmail(auth, email)
+    await firebaseSendPasswordResetEmail(auth, email)
+    // Also send custom email
+    const resetLink = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`
+    await sendCustomPasswordResetEmail(email, resetLink)
   } catch (error: any) {
     throw new Error(error.message || 'Failed to send password reset email')
+  }
+}
+
+/**
+ * Verify email with action code
+ */
+export async function verifyEmail(actionCode: string) {
+  try {
+    await applyActionCode(auth, actionCode)
+    return { success: true }
+  } catch (error: any) {
+    throw new Error(error.message || 'Failed to verify email')
+  }
+}
+
+/**
+ * Confirm password reset
+ */
+export async function confirmPasswordResetWithCode(actionCode: string, newPassword: string) {
+  try {
+    await confirmPasswordReset(auth, actionCode, newPassword)
+    return { success: true }
+  } catch (error: any) {
+    throw new Error(error.message || 'Failed to reset password')
   }
 }
 

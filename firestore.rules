@@ -1,0 +1,112 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    function isTeacher() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'teacher';
+    }
+    
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+    
+    // Users collection - users can read/write their own data
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Classes collection - only teachers can manage their classes
+    match /classes/{classId} {
+      allow read: if isAuthenticated();
+      allow create: if isTeacher() && request.auth.uid == request.resource.data.teacher_id;
+      allow update: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      
+      // Students subcollection
+      match /students/{studentId} {
+        allow read: if isAuthenticated();
+        allow write: if isTeacher() && 
+                       get(/databases/$(database)/documents/classes/$(classId)).data.teacher_id == request.auth.uid;
+      }
+    }
+    
+    // Assessments collection
+    match /assessments/{assessmentId} {
+      allow read: if isAuthenticated();
+      allow create: if isTeacher() && request.auth.uid == request.resource.data.teacher_id;
+      allow update: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      
+      // Assessment results subcollection
+      match /results/{resultId} {
+        allow read: if isAuthenticated();
+        allow write: if isTeacher() && 
+                       get(/databases/$(database)/documents/assessments/$(assessmentId)).data.teacher_id == request.auth.uid;
+      }
+    }
+    
+    // Attendance records
+    match /attendance/{recordId} {
+      allow read: if isAuthenticated();
+      allow create: if isTeacher() && request.auth.uid == request.resource.data.teacher_id;
+      allow update: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+    }
+    
+    // Learning gaps
+    match /learning_gaps/{gapId} {
+      allow read: if isAuthenticated();
+      allow create: if isTeacher();
+      allow update: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+    }
+    
+    // Recommendations
+    match /recommendations/{recommendationId} {
+      allow read: if isAuthenticated();
+      allow create: if isTeacher() && request.auth.uid == request.resource.data.teacher_id;
+      allow update: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+      allow delete: if isTeacher() && resource.data.teacher_id == request.auth.uid;
+    }
+    
+    // Teacher settings
+    match /teacher_settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(settingId);
+    }
+    
+    // Analytics data
+    match /analytics/{analyticsId} {
+      allow read: if isAuthenticated();
+      allow write: if isTeacher();
+    }
+    
+    // Admin-only collections
+    match /admin/{document=**} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Block all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

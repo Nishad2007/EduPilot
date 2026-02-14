@@ -1,0 +1,61 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    // File size limits
+    function isValidSize() {
+      return request.resource.size < 10 * 1024 * 1024; // 10MB max
+    }
+    
+    function isImage() {
+      return request.resource.contentType.matches('image/.*');
+    }
+    
+    function isPDF() {
+      return request.resource.contentType == 'application/pdf';
+    }
+    
+    function isDocument() {
+      return request.resource.contentType.matches('application/(pdf|msword|vnd.openxmlformats-officedocument.*)');
+    }
+    
+    // User profile images
+    match /users/{userId}/profile/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(userId) && isImage() && isValidSize();
+    }
+    
+    // Assessment files
+    match /assessments/{teacherId}/{assessmentId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(teacherId) && (isPDF() || isDocument()) && isValidSize();
+    }
+    
+    // Class materials
+    match /classes/{teacherId}/{classId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(teacherId) && (isPDF() || isDocument() || isImage()) && isValidSize();
+    }
+    
+    // Student submissions
+    match /submissions/{studentId}/{submissionId}/{fileName} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (isPDF() || isDocument()) && 
+                     request.resource.size < 20 * 1024 * 1024; // 20MB for submissions
+    }
+    
+    // Block all other access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
