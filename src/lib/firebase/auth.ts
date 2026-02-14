@@ -13,7 +13,9 @@ import {
 } from 'firebase/auth'
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from './config'
-import { sendVerificationEmail, sendWelcomeEmail, sendPasswordResetEmail as sendCustomPasswordResetEmail } from '../email/email-service'
+// Email service imports - commented out to prevent build errors
+// Uncomment when email service is fully configured
+// import { sendVerificationEmail, sendWelcomeEmail, sendPasswordResetEmail as sendCustomPasswordResetEmail } from '../email/email-service'
 
 export interface UserData {
   uid: string
@@ -47,9 +49,9 @@ export async function signUp(email: string, password: string, displayName: strin
       await sendEmailVerification(user)
       console.log('📧 Email verification sent via Firebase')
       
-      // Also send custom welcome email
-      await sendWelcomeEmail(email, displayName)
-      console.log('📧 Welcome email sent')
+      // Custom welcome email disabled temporarily
+      // await sendWelcomeEmail(email, displayName)
+      // console.log('📧 Welcome email sent')
     } catch (emailError) {
       console.error('⚠️ Email send error (non-critical):', emailError)
     }
@@ -173,9 +175,9 @@ export function onAuthChange(callback: (user: User | null) => void) {
 export async function resetPassword(email: string) {
   try {
     await firebaseSendPasswordResetEmail(auth, email)
-    // Also send custom email
-    const resetLink = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`
-    await sendCustomPasswordResetEmail(email, resetLink)
+    // Custom email disabled temporarily
+    // const resetLink = `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`
+    // await sendCustomPasswordResetEmail(email, resetLink)
   } catch (error: any) {
     throw new Error(error.message || 'Failed to send password reset email')
   }
