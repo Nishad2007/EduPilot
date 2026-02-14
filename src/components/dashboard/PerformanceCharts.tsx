@@ -109,7 +109,7 @@ export default function PerformanceCharts({ classes }: PerformanceChartsProps) {
             label="Select Class"
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
-            options={classes.map(c => ({ value: c.id, label: `${c.name} - ${c.subject}` }))}
+            options={displayClasses.map(c => ({ value: c.id, label: `${c.name}${c.subject ? ' - ' + c.subject : ''}` }))}
           />
         </CardContent>
       </Card>
