@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/firebase/auth-context';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
+import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore';
+import { db } from '@/lib/firebase/config';
 import { 
   Users, 
   BookOpen, 
@@ -41,55 +43,58 @@ export default function DashboardPage() {
 
       if (!user) return;
 
-      // TODO: Fetch teacher data from Firebase Firestore
-      // For now, use mock data
-      setTeacher({
-        id: user.uid,
-        email: user.email,
-        name: user.displayName || 'Teacher',
-      });
+      try {
+        // Set teacher data from authenticated user
+        setTeacher({
+          id: user.uid,
+          email: user.email,
+          name: user.displayName || 'Teacher',
+        });
 
-      // TODO: Fetch classes data from Firebase Firestore
-      // For now, use mock data
-      setClasses([
-        {
-          id: '1',
-          name: 'Mathematics 101',
-          grade: '10th Grade',
-          student_count: 30,
-          avg_attendance: 85,
-        },
-        {
-          id: '2',
-          name: 'Physics Advanced',
-          grade: '11th Grade',
-          student_count: 25,
-          avg_attendance: 92,
-        },
-      ]);
+        // Fetch real classes from Firestore
+        const classesRef = collection(db, 'classes');
+        const classesQuery = query(classesRef, where('teacherId', '==', user.uid));
+        const classesSnapshot = await getDocs(classesQuery);
+        
+        const fetchedClasses = classesSnapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }));
+        
+        setClasses(fetchedClasses);
+        console.log(`✅ Loaded ${fetchedClasses.length} classes from Firestore`);
 
-      // TODO: Fetch recommendations from Firebase Firestore
-      // For now, use mock data
-      setRecommendations([
-        {
-          id: '1',
-          type: 'learning_gap',
-          priority: 'high',
-          message: 'Students struggling with quadratic equations',
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-        {
-          id: '2',
-          type: 'engagement',
-          priority: 'medium',
-          message: '3 students showing low engagement this week',
-          status: 'pending',
-          created_at: new Date().toISOString(),
-        },
-      ]);
+        // Fetch recommendations from Firestore
+        const recsRef = collection(db, 'recommendations');
+        const recsQuery = query(
+          recsRef,
+          where('teacherId', '==', user.uid),
+          where('status', '==', 'pending'),
+          orderBy('createdAt', 'desc'),
+          limit(5)
+        );
+        
+        try {
+          const recsSnapshot = await getDocs(recsQuery);
+          const fetchedRecs = recsSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+          }));
+          setRecommendations(fetchedRecs);
+          console.log(`✅ Loaded ${fetchedRecs.length} recommendations`);
+        } catch (recError) {
+          console.log('⚠️ No recommendations found or index not created yet');
+          setRecommendations([]);
+        }
 
-      setLoading(false);
+      } catch (error) {
+        console.error('❌ Error loading dashboard data:', error);
+        // Set empty arrays on error
+        setClasses([]);
+        setRecommendations([]);
+      } finally {
+        setLoading(false);
+      }
     }
 
     loadData();

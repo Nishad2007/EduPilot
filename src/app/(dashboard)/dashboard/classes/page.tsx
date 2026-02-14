@@ -5,49 +5,83 @@ import { useAuth } from '@/lib/firebase/auth-context'
 import { useRouter } from 'next/navigation'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
+import { collection, addDoc, getDocs, query, where, serverTimestamp } from 'firebase/firestore'
+import { db } from '@/lib/firebase/config'
 
 export default function ClassesPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
   const [classes, setClasses] = useState<any[]>([])
   const [showAddModal, setShowAddModal] = useState(false)
+  const [newClass, setNewClass] = useState({
+    name: '',
+    subject: '',
+    grade: '',
+    schedule: ''
+  })
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (!loading && !user) {
       router.push('/login')
     }
 
-    // TODO: Fetch classes from Firestore
-    // For now, using mock data
     if (user) {
-      setClasses([
-        {
-          id: '1',
-          name: 'Mathematics 101',
-          subject: 'Mathematics',
-          grade: '10th Grade',
-          students: 25,
-          schedule: 'Mon, Wed, Fri - 9:00 AM',
-        },
-        {
-          id: '2',
-          name: 'Physics Advanced',
-          subject: 'Physics',
-          grade: '11th Grade',
-          students: 20,
-          schedule: 'Tue, Thu - 10:30 AM',
-        },
-        {
-          id: '3',
-          name: 'English Literature',
-          subject: 'English',
-          grade: '9th Grade',
-          students: 30,
-          schedule: 'Mon, Wed - 2:00 PM',
-        },
-      ])
+      fetchClasses()
     }
   }, [user, loading, router])
+
+  const fetchClasses = async () => {
+    if (!user) return
+
+    try {
+      const classesRef = collection(db, 'classes')
+      const q = query(classesRef, where('teacherId', '==', user.uid))
+      const querySnapshot = await getDocs(q)
+      
+      const fetchedClasses = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }))
+      
+      setClasses(fetchedClasses)
+      console.log(`✅ Loaded ${fetchedClasses.length} classes from Firestore`)
+    } catch (error) {
+      console.error('❌ Error fetching classes:', error)
+      setClasses([])
+    }
+  }
+
+  const handleAddClass = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+
+    setSaving(true)
+    try {
+      const classData = {
+        ...newClass,
+        teacherId: user.uid,
+        students: 0,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      }
+
+      await addDoc(collection(db, 'classes'), classData)
+      console.log('✅ Class added successfully')
+      
+      // Reset form and close modal
+      setNewClass({ name: '', subject: '', grade: '', schedule: '' })
+      setShowAddModal(false)
+      
+      // Refresh classes list
+      await fetchClasses()
+    } catch (error) {
+      console.error('❌ Error adding class:', error)
+      alert('Failed to add class. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   if (loading) {
     return <div className="p-8">Loading...</div>
@@ -124,20 +158,7 @@ export default function ClassesPage() {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-slate-800 rounded-lg p-6 w-full max-w-md">
             <h2 className="text-2xl font-bold text-slate-100 mb-4">Add New Class</h2>
-            <form onSubmit={(e) => {
-              e.preventDefault()
-              const formData = new FormData(e.currentTarget)
-              const newClass = {
-                id: String(classes.length + 1),
-                name: formData.get('name') as string,
-                subject: formData.get('subject') as string,
-                grade: formData.get('grade') as string,
-                students: 0,
-                schedule: formData.get('schedule') as string,
-              }
-              setClasses([...classes, newClass])
-              setShowAddModal(false)
-            }}>
+            <form onSubmit={handleAddClass}>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-300 mb-1">
@@ -146,6 +167,8 @@ export default function ClassesPage() {
                   <input
                     type="text"
                     name="name"
+                    value={newClass.name}
+                    onChange={(e) => setNewClass({ ...newClass, name: e.target.value })}
                     required
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100"
                     placeholder="e.g., Mathematics 101"
@@ -158,6 +181,8 @@ export default function ClassesPage() {
                   <input
                     type="text"
                     name="subject"
+                    value={newClass.subject}
+                    onChange={(e) => setNewClass({ ...newClass, subject: e.target.value })}
                     required
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100"
                     placeholder="e.g., Mathematics"
@@ -170,6 +195,8 @@ export default function ClassesPage() {
                   <input
                     type="text"
                     name="grade"
+                    value={newClass.grade}
+                    onChange={(e) => setNewClass({ ...newClass, grade: e.target.value })}
                     required
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100"
                     placeholder="e.g., 10th Grade"
@@ -182,6 +209,8 @@ export default function ClassesPage() {
                   <input
                     type="text"
                     name="schedule"
+                    value={newClass.schedule}
+                    onChange={(e) => setNewClass({ ...newClass, schedule: e.target.value })}
                     required
                     className="w-full px-3 py-2 bg-slate-700 border border-slate-600 rounded-md text-slate-100"
                     placeholder="e.g., Mon, Wed, Fri - 9:00 AM"
@@ -189,8 +218,8 @@ export default function ClassesPage() {
                 </div>
               </div>
               <div className="mt-6 flex gap-2">
-                <Button type="submit" className="flex-1">
-                  Add Class
+                <Button type="submit" className="flex-1" disabled={saving}>
+                  {saving ? 'Adding...' : 'Add Class'}
                 </Button>
                 <Button 
                   type="button" 

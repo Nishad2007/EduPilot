@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { TeachingMode, ClassMetrics } from '@/lib/ai/teaching-modes'
 import TeachingModeSelector from './TeachingModeSelector'
-import AIAssistantPanel from './AIAssistantPanel'
+import ChatBot from './ChatBot'
 
 interface TeachingModeManagerProps {
   initialMode: TeachingMode
@@ -103,30 +103,6 @@ export default function TeachingModeManager({
 
   return (
     <div className="space-y-8">
-      {/* Welcome AI Message */}
-      {showWelcome && (
-        <AIAssistantPanel
-          message={`Welcome to AI Teaching Strategy Mode! 🎓
-
-I've analyzed your class data and I'm here to help you optimize your teaching approach.
-
-**Current Class Stats:**
-• Average Engagement: ${classMetrics.averageEngagement.toFixed(0)}%
-• Average Performance: ${classMetrics.averagePerformance.toFixed(0)}%
-• Attendance Rate: ${classMetrics.attendanceRate.toFixed(0)}%
-• Total Students: ${classMetrics.totalStudents}
-
-Based on these metrics, I'll suggest the most effective teaching mode for your class. You can switch between modes at any time, and I'll guide you through the transition process.
-
-Let's get started! 🚀`}
-          title="AI Teaching Assistant"
-          type="info"
-          isVisible={showWelcome}
-          onClose={() => setShowWelcome(false)}
-          autoHide={false}
-        />
-      )}
-
       {/* Mode Selector */}
       <TeachingModeSelector
         currentMode={currentMode}
@@ -161,6 +137,21 @@ Let's get started! 🚀`}
           />
         </div>
       </div>
+
+      {/* AI Chatbot Assistant */}
+      <ChatBot 
+        initialMessage={`Welcome to AI Teaching Strategy Mode! 🎓
+
+I've analyzed your class data and I'm here to help you optimize your teaching approach.
+
+**Current Class Stats:**
+• Average Engagement: ${classMetrics.averageEngagement.toFixed(0)}%
+• Average Performance: ${classMetrics.averagePerformance.toFixed(0)}%
+• Attendance Rate: ${classMetrics.attendanceRate.toFixed(0)}%
+• Total Students: ${classMetrics.totalStudents}
+
+Ask me anything about teaching strategies, classroom management, or how to improve your class metrics! You can type or use voice input. 🎤`}
+      />
     </div>
   )
 }
