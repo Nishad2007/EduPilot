@@ -36,7 +36,8 @@ export default function ClassesPage() {
 
     try {
       const classesRef = collection(db, 'classes')
-      const q = query(classesRef, where('teacherId', '==', user.uid))
+      // Standardize to teacher_id as per firestore.rules and rest of app
+      const q = query(classesRef, where('teacher_id', '==', user.uid))
       const querySnapshot = await getDocs(q)
       
       const fetchedClasses = querySnapshot.docs.map(doc => ({
@@ -57,16 +58,32 @@ export default function ClassesPage() {
     if (!user) return
 
     setSaving(true)
+    
+    // Create a promise that rejects after 10 seconds
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Request timed out after 10 seconds')), 10000)
+    })
+
     try {
       const classData = {
-        ...newClass,
-        teacherId: user.uid,
+        name: newClass.name,
+        subject: newClass.subject,
+        grade: newClass.grade,
+        schedule: newClass.schedule,
+        teacher_id: user.uid, // Changed from teacherId to teacher_id
         students: 0,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       }
 
-      await addDoc(collection(db, 'classes'), classData)
+      console.log('📤 Adding class to Firestore:', classData)
+      
+      // Race the Firestore operation against the timeout
+      await Promise.race([
+        addDoc(collection(db, 'classes'), classData),
+        timeoutPromise
+      ])
+      
       console.log('✅ Class added successfully')
       
       // Reset form and close modal
@@ -75,9 +92,9 @@ export default function ClassesPage() {
       
       // Refresh classes list
       await fetchClasses()
-    } catch (error) {
+    } catch (error: any) {
       console.error('❌ Error adding class:', error)
-      alert('Failed to add class. Please try again.')
+      alert(`Failed to add class: ${error.message || 'Please check your permissions and connection.'}`)
     } finally {
       setSaving(false)
     }

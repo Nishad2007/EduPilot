@@ -309,6 +309,68 @@ export interface Database {
           updated_at?: string
         }
       }
+      student_ai_analytics: {
+        Row: {
+          id: string
+          student_id: string
+          predicted_score: number | null
+          performance_category: 'excellent' | 'good' | 'average' | 'below_average' | 'needs_attention' | null
+          risk_level: 'low' | 'medium' | 'high'
+          risk_factors: string[] | null
+          risk_probabilities: Json | null
+          engagement_index: number | null
+          trend: 'improving' | 'stable' | 'declining' | null
+          learning_pattern: string | null
+          weak_topics: string[] | null
+          recommendations: Json | null
+          confidence_score: number | null
+          model_version: string
+          metadata: Json | null
+          generated_at: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          student_id: string
+          predicted_score?: number | null
+          performance_category?: 'excellent' | 'good' | 'average' | 'below_average' | 'needs_attention' | null
+          risk_level: 'low' | 'medium' | 'high'
+          risk_factors?: string[] | null
+          risk_probabilities?: Json | null
+          engagement_index?: number | null
+          trend?: 'improving' | 'stable' | 'declining' | null
+          learning_pattern?: string | null
+          weak_topics?: string[] | null
+          recommendations?: Json | null
+          confidence_score?: number | null
+          model_version: string
+          metadata?: Json | null
+          generated_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          student_id?: string
+          predicted_score?: number | null
+          performance_category?: 'excellent' | 'good' | 'average' | 'below_average' | 'needs_attention' | null
+          risk_level?: 'low' | 'medium' | 'high'
+          risk_factors?: string[] | null
+          risk_probabilities?: Json | null
+          engagement_index?: number | null
+          trend?: 'improving' | 'stable' | 'declining' | null
+          learning_pattern?: string | null
+          weak_topics?: string[] | null
+          recommendations?: Json | null
+          confidence_score?: number | null
+          model_version?: string
+          metadata?: Json | null
+          generated_at?: string
+          created_at?: string
+          updated_at?: string
+        }
+      }
     }
     Views: {
       [_ in never]: never

@@ -1,0 +1,13 @@
+{
+  "model_type": "GradientBoostingRegressor",
+  "model_version": "1.0.0",
+  "trained_at": "2026-02-15T09:41:22.309872",
+  "n_samples": 300,
+  "n_features": 26,
+  "train_score": 1.0,
+  "test_score": 1.0,
+  "cv_mean_score": 1.0,
+  "cv_std_score": 0.0,
+  "mae": 0.0,
+  "rmse": 0.0
+}

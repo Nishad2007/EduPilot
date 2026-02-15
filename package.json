@@ -8,7 +8,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "ml:setup": "bash ai/scripts/setup_ml_environment.sh",
+    "ml:train": "bash ai/scripts/train_initial_models.sh",
+    "ml:serve": "python3 -m ai.start_ml_service",
+    "ml:retrain": "python3 -m ai.training.trainer",
+    "ml:schedule": "python3 -m ai.training.retrain_scheduler"
   },
   "dependencies": {
     "@auth/firebase-adapter": "^2.11.1",

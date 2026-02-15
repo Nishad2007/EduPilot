@@ -33,6 +33,29 @@ export default function ClassDetailPage() {
     }
   }, [user, loading, router, classId])
 
+  const [simulating, setSimulating] = useState(false)
+
+  const handleSimulateSession = async () => {
+    setSimulating(true)
+    try {
+      const response = await fetch('/api/ai/simulate-session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ classId })
+      })
+      const data = await response.json()
+      if (data.success) {
+        alert('✨ Live Class Simulated! Voice and engagement data has been updated.')
+      } else {
+        throw new Error(data.error)
+      }
+    } catch (error: any) {
+      alert('Failed to simulate session: ' + error.message)
+    } finally {
+      setSimulating(false)
+    }
+  }
+
   if (loading || !classData) {
     return <div className="p-8">Loading...</div>
   }
@@ -77,16 +100,26 @@ export default function ClassDetailPage() {
 
         <Card className="p-6">
           <h2 className="text-xl font-semibold text-slate-100 mb-4">Quick Actions</h2>
-          <div className="space-y-2">
-            <Button className="w-full" onClick={() => router.push(`/dashboard/classes/${classId}/manage`)}>
-              Manage Students
+          <div className="space-y-3">
+            <Button 
+              className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500" 
+              onClick={() => router.push(`/dashboard/dashboard?classId=${classId}`)}
+            >
+              View AI Analytics
             </Button>
-            <Button className="w-full" variant="secondary">
-              View Attendance
+            <Button 
+              className="w-full" 
+              variant="secondary"
+              onClick={handleSimulateSession}
+              disabled={simulating}
+            >
+              {simulating ? 'Analyzing Class...' : '🎙️ Simulate Live Class'}
             </Button>
-            <Button className="w-full" variant="secondary">
-              View Assessments
-            </Button>
+            <div className="pt-2 border-t border-slate-700">
+              <Button className="w-full" variant="ghost" onClick={() => router.push(`/dashboard/classes/${classId}/manage`)}>
+                Manage Students
+              </Button>
+            </div>
           </div>
         </Card>
       </div>

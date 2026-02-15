@@ -39,3 +39,11 @@ next-env.d.ts
 *.swp
 *.swo
 *~
+
+# ML Training Data
+ai/training_data/*.csv
+ai/training_data/*.json
+ai/training_data/raw/
+ai/trained_models/*.pkl
+ai/trained_models/*.joblib
+ai/cache/

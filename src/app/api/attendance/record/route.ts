@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
 import { z } from 'zod'
+import { triggerMLAnalyticsBatch } from '@/lib/ml/auto-trigger'
 
 const AttendanceRecordSchema = z.object({
   records: z.array(
@@ -61,6 +62,13 @@ export async function POST(request: NextRequest) {
     if (error) {
       throw error
     }
+
+    // AUTO-TRIGGER: Generate ML analytics for affected students
+    const affectedStudentIds = [...new Set(validatedData.records.map(r => r.student_id))]
+    triggerMLAnalyticsBatch(affectedStudentIds).catch(err => {
+      console.error('Background ML analytics trigger failed:', err)
+      // Don't fail the request if ML trigger fails
+    })
 
     return NextResponse.json({
       success: true,
